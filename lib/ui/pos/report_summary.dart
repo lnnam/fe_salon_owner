@@ -151,7 +151,7 @@ class _ReportScreenState extends State<ReportScreen> {
               Expanded(
                 child: _DatePickTile(
                   label: 'Date From',
-                  value: _formatDate(_toDate),
+                  value: _formatDate(_fromDate),
                   onTap: _pickFromDate,
                 ),
               ),
