@@ -42,6 +42,22 @@ class _ReportDailyScreenState extends State<ReportDailyScreen> {
     return '$hh:$mm';
   }
 
+  bool _isCardSale(String paymentMethod) {
+    return paymentMethod.trim().toLowerCase() == 'card';
+  }
+
+  IconData _paymentIcon(String paymentMethod) {
+    return _isCardSale(paymentMethod)
+        ? Icons.credit_card_rounded
+        : Icons.payments_rounded;
+  }
+
+  Color _paymentColor(String paymentMethod) {
+    return _isCardSale(paymentMethod)
+        ? const Color(0xFF1565C0)
+        : const Color(0xFF2E7D32);
+  }
+
   String _fmtDayLabel(String value) {
     final dt = DateTime.tryParse(value.replaceAll(' ', 'T'));
     if (dt == null) return value;
@@ -285,59 +301,114 @@ class _ReportDailyScreenState extends State<ReportDailyScreen> {
                                       Padding(
                                         padding: const EdgeInsets.symmetric(
                                             vertical: 3),
-                                        child: Row(
-                                          children: [
-                                            Expanded(
-                                              flex: 2,
-                                              child: Text(
-                                                _fmtReceiptDateTime(
-                                                    receipt.datetime),
-                                                style: const TextStyle(
-                                                  color: Colors.grey,
-                                                  fontSize: 11,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 8,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: _isCardSale(
+                                                    receipt.paymentMethod)
+                                                ? const Color(0xFFEAF1FF)
+                                                : Colors.transparent,
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                            border: Border.all(
+                                              color: _isCardSale(
+                                                      receipt.paymentMethod)
+                                                  ? const Color(0xFFB7CCFF)
+                                                  : const Color(0xFFE8EEF8),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Expanded(
+                                                flex: 2,
+                                                child: Text(
+                                                  _fmtReceiptDateTime(
+                                                      receipt.datetime),
+                                                  style: const TextStyle(
+                                                    color: Colors.grey,
+                                                    fontSize: 11,
+                                                  ),
                                                 ),
                                               ),
-                                            ),
-                                            Expanded(
-                                              flex: 3,
-                                              child: Text(
-                                                receipt.label,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                            SizedBox(
-                                              width: 58,
-                                              child: Text(
-                                                receipt.paymentMethod
-                                                    .toUpperCase(),
-                                                textAlign: TextAlign.center,
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: receipt.paymentMethod
-                                                              .toLowerCase() ==
-                                                          'cash'
-                                                      ? const Color(0xFF2E7D32)
-                                                      : receipt.paymentMethod
-                                                                  .toLowerCase() ==
-                                                              'card'
-                                                          ? const Color(
-                                                              0xFF1565C0)
-                                                          : Colors.grey,
+                                              Expanded(
+                                                flex: 3,
+                                                child: Text(
+                                                  receipt.label,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
                                                 ),
                                               ),
-                                            ),
-                                            SizedBox(
-                                              width: 70,
-                                              child: Text(
-                                                '\£${receipt.amount.toStringAsFixed(2)}',
-                                                textAlign: TextAlign.right,
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.w700,
+                                              Container(
+                                                width: 98,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 8,
+                                                  vertical: 5,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: _isCardSale(
+                                                          receipt.paymentMethod)
+                                                      ? const Color(0xFF1565C0)
+                                                          .withOpacity(0.12)
+                                                      : const Color(0xFFF1F3F5),
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          999),
+                                                ),
+                                                child: Row(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
+                                                    Icon(
+                                                      _paymentIcon(receipt
+                                                          .paymentMethod),
+                                                      size: 14,
+                                                      color: _paymentColor(
+                                                          receipt
+                                                              .paymentMethod),
+                                                    ),
+                                                    const SizedBox(width: 4),
+                                                    Flexible(
+                                                      child: Text(
+                                                        _isCardSale(receipt
+                                                                .paymentMethod)
+                                                            ? 'Card Sale'
+                                                            : receipt
+                                                                .paymentMethod
+                                                                .toUpperCase(),
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        textAlign:
+                                                            TextAlign.center,
+                                                        style: TextStyle(
+                                                          fontSize: 11,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          color: _paymentColor(
+                                                              receipt
+                                                                  .paymentMethod),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ),
                                               ),
-                                            ),
-                                          ],
+                                              const SizedBox(width: 8),
+                                              SizedBox(
+                                                width: 70,
+                                                child: Text(
+                                                  '\£${receipt.amount.toStringAsFixed(2)}',
+                                                  textAlign: TextAlign.right,
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
                                   ],

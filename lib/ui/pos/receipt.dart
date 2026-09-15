@@ -92,6 +92,28 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
     }
   }
 
+  static String _paymentLabel(String paymentMethod) {
+    switch (paymentMethod.trim().toLowerCase()) {
+      case 'card':
+        return 'Card Sale';
+      case 'cash':
+        return 'Cash Sale';
+      default:
+        return paymentMethod.isEmpty ? 'Sale' : paymentMethod;
+    }
+  }
+
+  static IconData _paymentIcon(String paymentMethod) {
+    switch (paymentMethod.trim().toLowerCase()) {
+      case 'card':
+        return Icons.credit_card_rounded;
+      case 'cash':
+        return Icons.payments_rounded;
+      default:
+        return Icons.receipt_long_rounded;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -421,13 +443,41 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                                       onTap: () {
                                         setState(() => _selectedIndex = index);
                                       },
+                                      leading: CircleAvatar(
+                                        backgroundColor: item.paymentMethod
+                                                    .trim()
+                                                    .toLowerCase() ==
+                                                'card'
+                                            ? const Color(0xFFEAF1FF)
+                                            : item.paymentMethod
+                                                        .trim()
+                                                        .toLowerCase() ==
+                                                    'cash'
+                                                ? const Color(0xFFEAF7EA)
+                                                : const Color(0xFFF1F3F5),
+                                        child: Icon(
+                                          _paymentIcon(item.paymentMethod),
+                                          color: item.paymentMethod
+                                                      .trim()
+                                                      .toLowerCase() ==
+                                                  'card'
+                                              ? const Color(0xFF1565C0)
+                                              : item.paymentMethod
+                                                          .trim()
+                                                          .toLowerCase() ==
+                                                      'cash'
+                                                  ? const Color(0xFF2E7D32)
+                                                  : Colors.grey.shade700,
+                                          size: 20,
+                                        ),
+                                      ),
                                       contentPadding:
                                           const EdgeInsets.symmetric(
                                         horizontal: 14,
                                         vertical: 6,
                                       ),
                                       title: Text(
-                                        '${_fmtTime(item.dateactivated)} • ${item.paymentMethod}',
+                                        '${_fmtTime(item.dateactivated)} • ${_paymentLabel(item.paymentMethod)}',
                                         style: const TextStyle(
                                             fontWeight: FontWeight.w600),
                                       ),
