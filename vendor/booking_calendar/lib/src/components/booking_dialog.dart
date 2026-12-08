@@ -6,7 +6,10 @@ class BookingDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    // NOTE: intentionally NOT const — with Flutter 3.50 / Dart 3.14 the
+    // const Column fails const evaluation (the Column assert compares
+    // CrossAxisAlignment values). Behaviour is identical.
+    return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Center(

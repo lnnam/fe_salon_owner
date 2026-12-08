@@ -7,7 +7,7 @@ import 'package:salonapp/provider/booking.provider.dart';
 import 'package:salonapp/services/helper.dart';
 import 'package:salonapp/config/app_config.dart';
 import 'home.dart';
-import 'Summary.dart';
+import 'summary.dart'; // case fix: file is lowercase on Linux
 
 class CustomerPage extends StatefulWidget {
   const CustomerPage({super.key});

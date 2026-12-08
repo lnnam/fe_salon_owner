@@ -358,10 +358,31 @@ class MyHttp {
         return jsonDecode(response.body);
       } else {
         print('Error: ${response.statusCode}, Response: ${response.body}');
-        return null;
+        // Surface the server's own reason (e.g. fully booked) instead of
+        // a generic failure, so the UI can show it to the owner.
+        String message =
+            'Booking not saved (${response.statusCode}). Contact support!';
+        try {
+          final decoded = jsonDecode(response.body);
+          if (decoded is Map && decoded['error'] is String) {
+            message = decoded['error'] as String;
+          }
+        } catch (_) {
+          // Body is not JSON — keep the fallback message.
+        }
+        throw ServerException(
+          message: message,
+          originalError: response.body,
+        );
       }
+    } on ServerException {
+      rethrow;
     } catch (e) {
-      return e; // Return error for debugging
+      // A network or unexpected failure must never look like a success.
+      throw ServerException(
+        message: 'Booking not saved. Contact support!',
+        originalError: e,
+      );
     }
   }
 

@@ -3,7 +3,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:salonapp/ui/login.dart';
+import 'package:salonapp/ui/categories.dart';
 import 'package:salonapp/ui/dashboard.dart';
+import 'package:salonapp/ui/expenses.dart';
+import 'package:salonapp/ui/notes.dart';
+import 'package:salonapp/ui/note_categories.dart';
 import 'package:salonapp/model/user.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:salonapp/ui/pos/home.dart';
@@ -107,6 +111,14 @@ class MyAppState extends State<MyApp> with WidgetsBindingObserver {
         '/report': (context) => const ReportScreen(),
         '/checkin': (context) => const CheckInScreen(),
         '/checkout': (context) => const CheckOutScreen(),
+        '/expenses': (context) => const ExpensesScreen(),
+        '/expenses/categories': (context) => const CategoriesScreen(),
+        '/expenses/recurring': (context) =>
+            const ExpensesScreen(initialTab: 1),
+        '/expenses/report': (context) =>
+            const ExpensesScreen(reportOnly: true),
+        '/notes': (context) => const NotesScreen(),
+        '/notes/categories': (context) => const NoteCategoriesScreen(),
         '/login': (context) => const Login(),
         '/logout': (context) => const Login(),
       },

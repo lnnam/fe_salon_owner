@@ -35,6 +35,16 @@ class Dashboard extends StatelessWidget {
         icon: Icons.logout_rounded,
         route: '/checkout',
       ),
+      const _DashboardAction(
+        title: 'Expenses',
+        icon: Icons.receipt_long,
+        route: '/expenses',
+      ),
+      const _DashboardAction(
+        title: 'Note',
+        icon: Icons.note_outlined,
+        route: '/notes',
+      ),
     ];
 
     return Scaffold(

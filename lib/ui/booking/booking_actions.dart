@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:salonapp/api/api_manager.dart';
+import 'package:salonapp/api/http/http.dart' show ServerException;
 import 'package:salonapp/services/helper.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:salonapp/provider/booking.provider.dart';
@@ -27,21 +28,44 @@ Future<void> saveBooking(
 
   // debug data omitted in production
 
-  final result = await apiManager.SaveBooking(
-    bookingKey,
-    customerKey,
-    serviceKey,
-    staffKey,
-    bookingDate,
-    bookingTime,
-    note,
-    customerName,
-    customerEmail,
-    customerPhone,
-    staffName,
-    serviceName,
-    numBooking: numBooking,
-  );
+  // The server refuses a save with 409 + a specific reason (e.g. fully
+  // booked). Show that reason instead of a generic "contact support".
+  dynamic result;
+  try {
+    result = await apiManager.SaveBooking(
+      bookingKey,
+      customerKey,
+      serviceKey,
+      staffKey,
+      bookingDate,
+      bookingTime,
+      note,
+      customerName,
+      customerEmail,
+      customerPhone,
+      staffName,
+      serviceName,
+      numBooking: numBooking,
+    );
+  } on ServerException catch (e) {
+    setLoading(false);
+    if (!context.mounted) return;
+    showAlertDialog(
+      context,
+      'Error : '.tr(),
+      e.message,
+    );
+    return;
+  } catch (_) {
+    setLoading(false);
+    if (!context.mounted) return;
+    showAlertDialog(
+      context,
+      'Error : '.tr(),
+      'Booking not saved. Contact support!'.tr(),
+    );
+    return;
+  }
 
   setLoading(false);
 
