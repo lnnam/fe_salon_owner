@@ -18,6 +18,8 @@ class _SettingPageState extends State<SettingPage> {
   late TextEditingController _numStaffController;
   late TextEditingController _bookingLeadTimeController;
   late TextEditingController _hoursOffController;
+  late TextEditingController _bookingInforController;
+  bool _bookingInforEnabled = false;
   bool _autoBooking = true;
   bool _openSunday = false;
   bool _autoconfirm = false;
@@ -30,6 +32,7 @@ class _SettingPageState extends State<SettingPage> {
     _numStaffController = TextEditingController(text: '4');
     _bookingLeadTimeController = TextEditingController(text: '0');
     _hoursOffController = TextEditingController(text: '18,19,20,');
+    _bookingInforController = TextEditingController(text: '');
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Load booking settings from provider
@@ -78,6 +81,15 @@ class _SettingPageState extends State<SettingPage> {
         final hoursValue = settings['listhouroff'];
         _hoursOffController.text = hoursValue.toString();
       }
+
+      // Load booking message + on/off toggle (banner on the customer
+      // booking page). Toggle defaults to OFF when the setting is absent.
+      if (settings['booking_infor'] != null) {
+        _bookingInforController.text =
+            settings['booking_infor'].toString();
+      }
+      _bookingInforEnabled =
+          _parseEnabled(settings['booking_infor_enabled']);
 
       // Load days off
       if (settings['listoffday'] != null &&
@@ -144,11 +156,32 @@ class _SettingPageState extends State<SettingPage> {
     return false;
   }
 
+  /// Parse on/off values from the database: 1/0, '1'/'0', true/false,
+  /// 'true'/'false', 'yes'/'no'. Absent or anything else means OFF.
+  bool _parseEnabled(dynamic value) {
+    if (value == null) return false;
+
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+
+    if (value is String) {
+      final lowerValue = value.toLowerCase().trim();
+      return lowerValue == '1' ||
+          lowerValue == 'true' ||
+          lowerValue == 'yes' ||
+          lowerValue == 'on';
+    }
+
+    return false;
+  }
+
   void _setDefaultValues() {
     setState(() {
       _numStaffController.text = '1';
       _bookingLeadTimeController.text = '0';
       _hoursOffController.text = '';
+      _bookingInforController.text = '';
+      _bookingInforEnabled = false;
       _autoBooking = true;
       _openSunday = false;
       _autoconfirm = false;
@@ -171,6 +204,7 @@ class _SettingPageState extends State<SettingPage> {
     _numStaffController.dispose();
     _bookingLeadTimeController.dispose();
     _hoursOffController.dispose();
+    _bookingInforController.dispose();
     super.dispose();
   }
 
@@ -219,6 +253,8 @@ class _SettingPageState extends State<SettingPage> {
         'booking_lead_time': _bookingLeadTimeController.text.trim(),
         'listoffday': daysOffString,
         'listhouroff': hoursOff,
+        'booking_infor': _bookingInforController.text.trim(),
+        'booking_infor_enabled': _bookingInforEnabled ? '1' : '0',
       };
 
       print('[SettingPage] Settings Data to save: $settingsData');
@@ -235,6 +271,8 @@ class _SettingPageState extends State<SettingPage> {
         'booking_lead_time': _bookingLeadTimeController.text.trim(),
         'listoffday': daysOffString,
         'listhouroff': hoursOff,
+        'booking_infor': _bookingInforController.text.trim(),
+        'booking_infor_enabled': _bookingInforEnabled ? 1 : 0,
       };
       settingProvider.updateBookingSettings(bookingSettingsToStore);
 
@@ -609,6 +647,64 @@ class _SettingPageState extends State<SettingPage> {
                       decoration: InputDecoration(
                         hintText:
                             'Hour numbers separated by comma (e.g., 18,19,20,)',
+                        border: OutlineInputBorder(
+                          borderSide: BorderSide(color: Colors.grey[300]!),
+                        ),
+                        contentPadding: const EdgeInsets.all(12),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // BOOKING MESSAGE (banner on the customer booking page)
+              Container(
+                padding: const EdgeInsets.all(12.0),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.grey[300]!),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'BOOKING MESSAGE',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        Switch(
+                          value: _bookingInforEnabled,
+                          onChanged: (value) {
+                            setState(() {
+                              _bookingInforEnabled = value;
+                            });
+                          },
+                          thumbColor: MaterialStateProperty.all(
+                              const Color(COLOR_PRIMARY)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Shown at the top of the customer booking page when switched on. Leave empty for no message.',
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _bookingInforController,
+                      maxLines: 4,
+                      decoration: InputDecoration(
+                        hintText:
+                            'e.g. We only take bookings by phone today, please call 07712 088607',
                         border: OutlineInputBorder(
                           borderSide: BorderSide(color: Colors.grey[300]!),
                         ),

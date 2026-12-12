@@ -249,6 +249,9 @@ class _LoginState extends State<Login> {
               'listoffday': settings['listoffday'] ?? '',
               'listhouroff': settings['listhouroff'] ?? '',
               'booking_lead_time': settings['booking_lead_time'] ?? 0,
+              'booking_infor': settings['booking_infor'] ?? '',
+              'booking_infor_enabled':
+                  settings['booking_infor_enabled'] ?? 0,
             };
             settingProvider.updateBookingSettings(bookingSettingsData);
           } else {

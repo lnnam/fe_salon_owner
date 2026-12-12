@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:salonapp/api/api_manager.dart';
-import 'package:salonapp/ui/common/drawer_pos.dart';
+import 'package:salonapp/ui/common/app_drawer.dart';
 import '../../model/service.dart';
 
 class SaleScreen extends StatefulWidget {
@@ -263,7 +263,7 @@ class _SaleScreenState extends State<SaleScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FA),
-      drawer: const AppDrawerPos(),
+      drawer: const AppDrawer(section: 'pos'),
       appBar: AppBar(
         title: const Text('Point of Sale'),
         backgroundColor: const Color(0xFF3E66C5),

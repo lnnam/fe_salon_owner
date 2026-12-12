@@ -24,6 +24,7 @@ class BookingController extends ChangeNotifier {
   List<DateTime> get allBookingSlots => _allBookingSlots;
 
   List<DateTimeRange> bookedSlots = [];
+  List<DateTimeRange> warningSlots = [];
   List<DateTimeRange>? pauseSlots = [];
 
   int _selectedSlot = (-1);
@@ -92,6 +93,17 @@ class BookingController extends ChangeNotifier {
     return result;
   }
 
+  bool isSlotWarning(int index) {
+    DateTime checkSlot = allBookingSlots.elementAt(index);
+    for (var slot in warningSlots) {
+      if (BookingUtil.isOverLapping(slot.start, slot.end, checkSlot,
+          checkSlot.add(Duration(minutes: bookingService.serviceDuration)))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   void selectSlot(int idx) {
     _selectedSlot = idx;
     notifyListeners();
@@ -107,7 +119,8 @@ class BookingController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> generateBookedSlots(List<DateTimeRange> data) async {
+  Future<void> generateBookedSlots(List<DateTimeRange> data,
+      {List<DateTimeRange> warningSlots = const []}) async {
     bookedSlots.clear();
     _generateBookingSlots();
 
@@ -115,6 +128,7 @@ class BookingController extends ChangeNotifier {
       final item = data[i];
       bookedSlots.add(item);
     }
+    this.warningSlots = List<DateTimeRange>.from(warningSlots);
   }
 
   BookingService generateNewBookingForUploading() {

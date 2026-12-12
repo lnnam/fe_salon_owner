@@ -9,6 +9,8 @@ class BookingSlot extends StatelessWidget {
     required this.onTap,
     required this.isSelected,
     required this.isPauseTime,
+    this.isWarning = false,
+    this.warningSlotColor,
     this.bookedSlotColor,
     this.selectedSlotColor,
     this.availableSlotColor,
@@ -20,6 +22,11 @@ class BookingSlot extends StatelessWidget {
   final bool isBooked;
   final bool isPauseTime;
   final bool isSelected;
+
+  /// Warning slots (e.g. after closing) render in [warningSlotColor]
+  /// but remain tappable, unlike booked/pause slots.
+  final bool isWarning;
+  final Color? warningSlotColor;
   final VoidCallback onTap;
   final Color? bookedSlotColor;
   final Color? selectedSlotColor;
@@ -34,10 +41,12 @@ class BookingSlot extends StatelessWidget {
 
     if (isBooked) {
       return bookedSlotColor ?? Colors.redAccent;
+    } else if (isSelected) {
+      return selectedSlotColor ?? Colors.orangeAccent;
+    } else if (isWarning) {
+      return warningSlotColor ?? Colors.deepOrange;
     } else {
-      return isSelected
-          ? selectedSlotColor ?? Colors.orangeAccent
-          : availableSlotColor ?? Colors.greenAccent;
+      return availableSlotColor ?? Colors.greenAccent;
     }
   }
 

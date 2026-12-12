@@ -42,6 +42,8 @@ class BookingCalendarMain extends StatefulWidget {
     this.wholeDayIsBookedWidget,
     this.pauseSlotColor,
     this.pauseSlotText,
+    this.warningSlotColor,
+    this.warningSlotText,
     this.hideBreakTime = false,
     this.locale,
     this.startingDayOfWeek,
@@ -74,6 +76,8 @@ class BookingCalendarMain extends StatefulWidget {
   final String? selectedSlotText;
   final String? availableSlotText;
   final String? pauseSlotText;
+  final Color? warningSlotColor;
+  final String? warningSlotText;
 
   final TextStyle? bookedSlotTextStyle;
   final TextStyle? availableSlotTextStyle;
@@ -248,6 +252,11 @@ class _BookingCalendarMainState extends State<BookingCalendarMain> {
                           BookingExplanation(
                               color: widget.bookedSlotColor ?? Colors.redAccent,
                               text: widget.bookedSlotText ?? "Booked"),
+                          if (widget.warningSlotText != null)
+                            BookingExplanation(
+                                color: widget.warningSlotColor ??
+                                    Colors.deepOrange,
+                                text: widget.warningSlotText!),
                           if (widget.hideBreakTime != null &&
                               widget.hideBreakTime == false)
                             BookingExplanation(
@@ -273,10 +282,18 @@ class _BookingCalendarMainState extends State<BookingCalendarMain> {
                       }
 
                       ///this snapshot should be converted to List<DateTimeRange>
+                      ///or a Map {'booked': ..., 'warning': [...]} where
+                      ///warning slots stay tappable (owner after-closing).
                       final data = snapshot.requireData;
+                      final bookedData = data is Map ? data['booked'] : data;
+                      final warningData = data is Map
+                          ? (data['warning'] as List<DateTimeRange>? ??
+                              const <DateTimeRange>[])
+                          : const <DateTimeRange>[];
                       controller.generateBookedSlots(
                           widget.convertStreamResultToDateTimeRanges(
-                              streamResult: data));
+                              streamResult: bookedData),
+                          warningSlots: warningData);
 
                       return Expanded(
                         child: (widget.wholeDayIsBookedWidget != null &&
@@ -310,6 +327,8 @@ class _BookingCalendarMainState extends State<BookingCalendarMain> {
                                     isPauseTime:
                                         controller.isSlotInPauseTime(slot),
                                     isBooked: controller.isSlotBooked(index),
+                                    isWarning: controller.isSlotWarning(index),
+                                    warningSlotColor: widget.warningSlotColor,
                                     isSelected:
                                         index == controller.selectedSlot,
                                     onTap: () => controller.selectSlot(index),

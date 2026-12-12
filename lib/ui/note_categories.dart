@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:salonapp/constants.dart';
-import 'package:salonapp/ui/common/drawer_notes.dart';
+import 'package:salonapp/ui/common/app_drawer.dart';
 import 'package:salonapp/ui/expenses.dart' show ApiException;
 import 'package:salonapp/ui/notes.dart';
 
@@ -204,7 +204,7 @@ class _NoteCategoriesScreenState extends State<NoteCategoriesScreen> {
         title: const Text('Categories'),
         backgroundColor: color,
       ),
-      drawer: const AppDrawerNotes(),
+      drawer: const AppDrawer(section: 'notes'),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null

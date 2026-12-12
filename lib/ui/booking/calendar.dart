@@ -115,7 +115,11 @@ class _BookingCalendarPageState extends State<BookingCalendarPage> {
     return converted;
   }
 
-  Stream<List<DateTimeRange>> getBookingStreamFromServer({
+  // Returns {'booked': [...], 'warning': [...]}. Warning slots are
+  // after-closing slots (reason past_closing, not fully booked): the
+  // owner may still tap them and save (with the after-closing warning
+  // dialog). Fully-booked slots stay booked/untappable as before.
+  Stream<Map<String, List<DateTimeRange>>> getBookingStreamFromServer({
     required DateTime start,
     required DateTime end,
   }) async* {
@@ -136,6 +140,7 @@ class _BookingCalendarPageState extends State<BookingCalendarPage> {
     // debug: fetchAvailability result omitted
 
     final List<DateTimeRange> busySlots = [];
+    final List<DateTimeRange> warningSlots = [];
     final now = DateTime.now();
 
     if (response is List) {
@@ -151,17 +156,26 @@ class _BookingCalendarPageState extends State<BookingCalendarPage> {
           );
           final slotEnd = slotStart.add(const Duration(minutes: 15));
 
-          // Mark as busy (red) if unavailable from API OR if slot is in the past
-          if (slot['available'] == false || slotStart.isBefore(now)) {
+          // Mark as busy (red, untappable) if unavailable from API OR
+          // if slot is in the past — EXCEPT after-closing slots that are
+          // not fully booked: those go to warningSlots so the owner can
+          // still tap them (owner override saves with a warning).
+          final busyStaff = (slot['busy_staff'] as num?)?.toInt() ?? 0;
+          if (slotStart.isBefore(now)) {
             busySlots.add(DateTimeRange(start: slotStart, end: slotEnd));
-            // busy slot noted
+          } else if (slot['available'] == false &&
+              slot['reason'] == 'past_closing' &&
+              busyStaff < 3) {
+            warningSlots.add(DateTimeRange(start: slotStart, end: slotEnd));
+          } else if (slot['available'] == false) {
+            busySlots.add(DateTimeRange(start: slotStart, end: slotEnd));
           }
         }
       }
     }
 
     if (!mounted) return;
-    yield busySlots;
+    yield {'booked': busySlots, 'warning': warningSlots};
   }
 
   List<DateTimeRange> generatePauseSlots() {
@@ -245,6 +259,10 @@ class _BookingCalendarPageState extends State<BookingCalendarPage> {
           //disabledDates: [DateTime(2023, 1, 20)],
           //disabledDays: [6, 7],
           bookingButtonColor: color,
+          // After-closing slots: dark orange (distinct from red booked
+          // and green available) but tappable for the owner.
+          warningSlotColor: const Color(0xFFEF6C00),
+          warningSlotText: 'After closing',
         ),
       ),
     );

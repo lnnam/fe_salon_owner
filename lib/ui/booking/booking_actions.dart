@@ -72,6 +72,91 @@ Future<void> saveBooking(
   if (!context.mounted) return;
 
   if (result != null) {
+    // Owner override: the server saves the booking even when the slot
+    // is over the cap or past closing, and reports the situation as a
+    // warning in the success response. Show that warning (and that the
+    // booking WAS saved) instead of the plain Confirmed dialog.
+    String? warningText;
+    if (result is Map && result['warning'] != null) {
+      final serverMessage = result['warning_message']?.toString().trim();
+      if (serverMessage != null && serverMessage.isNotEmpty) {
+        warningText = serverMessage;
+      } else if (result['warning'] == 'fully_booked') {
+        warningText =
+            'This time is fully booked — all staff are busy at this time';
+      } else if (result['warning'] == 'staff_busy') {
+        warningText = staffName.isNotEmpty
+            ? '$staffName is already booked at this time'
+            : 'This staff member is already booked at this time';
+      } else if (result['warning'] == 'past_closing') {
+        warningText = 'This booking is after closing time';
+      } else {
+        warningText = 'This booking overlaps other bookings at this time';
+      }
+      if (!warningText.endsWith('.')) warningText = '$warningText.';
+      warningText = '$warningText The booking has been saved.';
+    }
+
+    if (warningText != null) {
+      safeShowDialog(
+        context,
+        (context) => AlertDialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          backgroundColor: Colors.white,
+          title: Container(
+            decoration: BoxDecoration(
+              color: Colors.amber.shade50,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.warning_amber_rounded,
+                  color: Colors.amber.shade800,
+                  size: 48,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Saved with warning',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.amber.shade900,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          content: Text(warningText!),
+          actions: [
+            Center(
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  safePush(context, const BookingHomeScreen());
+                },
+                icon: const Icon(Icons.check),
+                label: const Text('Done'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.amber.shade800,
+                  foregroundColor: Colors.white,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      setLoading(false);
+      return;
+    }
+
     safeShowDialog(
       context,
       (context) => AlertDialog(

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:salonapp/constants.dart';
-import 'package:salonapp/ui/common/drawer_expenses.dart';
+import 'package:salonapp/ui/common/app_drawer.dart';
 import 'package:salonapp/ui/expenses.dart';
 
 // Expense category manager ("Categories"). Categories live in tblcategory
@@ -202,7 +202,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         title: const Text('Categories'),
         backgroundColor: color,
       ),
-      drawer: const AppDrawerExpenses(),
+      drawer: const AppDrawer(section: 'expenses'),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null

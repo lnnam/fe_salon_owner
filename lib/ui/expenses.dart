@@ -7,7 +7,7 @@ import 'package:universal_html/html.dart' as html;
 
 import 'package:salonapp/config/app_config.dart';
 import 'package:salonapp/constants.dart';
-import 'package:salonapp/ui/common/drawer_expenses.dart';
+import 'package:salonapp/ui/common/app_drawer.dart';
 
 // Full expense-recording screen ("Record Expenses"), wired to the test backend
 // expense API (GET/POST/PUT/DELETE /api/expenses, /api/expenses/recurring,
@@ -594,7 +594,7 @@ class _ExpensesScreenState extends State<ExpensesScreen>
         title: Text(widget.reportOnly ? 'Expense report' : 'Expenses'),
         backgroundColor: color,
       ),
-      drawer: const AppDrawerExpenses(),
+      drawer: const AppDrawer(section: 'expenses'),
       floatingActionButton: widget.reportOnly || _loading || _error != null
           ? null
           : FloatingActionButton(

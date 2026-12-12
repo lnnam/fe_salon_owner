@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:salonapp/api/api_manager.dart';
-import 'package:salonapp/ui/common/drawer_pos.dart';
+import 'package:salonapp/ui/common/app_drawer.dart';
 
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key});
@@ -86,7 +86,7 @@ class _ReportScreenState extends State<ReportScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: const AppDrawerPos(),
+      drawer: const AppDrawer(section: 'pos'),
       appBar: AppBar(
         title: const Text('Summary Report'),
         actions: [

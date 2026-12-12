@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:salonapp/config/app_config.dart';
 import 'package:salonapp/constants.dart';
-import 'package:salonapp/ui/common/drawer_notes.dart';
+import 'package:salonapp/ui/common/app_drawer.dart';
 import 'package:salonapp/ui/expenses.dart' show ApiException;
 
 // Notes screen ("Note"), wired to the test backend notes API
@@ -317,7 +317,7 @@ class _NotesScreenState extends State<NotesScreen> {
         title: const Text('Notes'),
         backgroundColor: color,
       ),
-      drawer: const AppDrawerNotes(),
+      drawer: const AppDrawer(section: 'notes'),
       floatingActionButton: _loading || _error != null
           ? null
           : FloatingActionButton(

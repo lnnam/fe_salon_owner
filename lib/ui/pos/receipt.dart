@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:salonapp/api/api_manager.dart';
-import 'package:salonapp/ui/common/drawer_pos.dart';
+import 'package:salonapp/ui/common/app_drawer.dart';
 
 class ReceiptScreen extends StatefulWidget {
   const ReceiptScreen({super.key});
@@ -293,7 +293,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
         .fold<double>(0, (sum, item) => sum + item.total);
 
     return Scaffold(
-      drawer: const AppDrawerPos(),
+      drawer: const AppDrawer(section: 'pos'),
       appBar: AppBar(
         title: const Text('Receipt'),
       ),

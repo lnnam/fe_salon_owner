@@ -7,7 +7,7 @@ import 'package:salonapp/constants.dart';
 import 'package:salonapp/model/booking.dart';
 import 'package:salonapp/provider/booking.provider.dart';
 import 'package:salonapp/services/helper.dart';
-import 'package:salonapp/ui/common/drawer_booking.dart';
+import 'package:salonapp/ui/common/app_drawer.dart';
 import 'package:salonapp/ui/booking/staff.dart';
 import 'summary.dart';
 
@@ -710,7 +710,7 @@ class _BookingHomeScreenState extends State<BookingHomeScreen> {
         title: const Text('Appointment', style: TextStyle(color: Colors.white)),
         backgroundColor: _primaryColor,
       ),
-      drawer: const AppDrawerBooking(),
+      drawer: const AppDrawer(section: 'booking'),
       body:
           Consumer<BookingProvider>(builder: (context, bookingProvider, child) {
         return StreamBuilder<List<Booking>>(

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:salonapp/api/api_manager.dart';
-import 'package:salonapp/ui/common/drawer_pos.dart';
+import 'package:salonapp/ui/common/app_drawer.dart';
 
 class ReportDailyScreen extends StatefulWidget {
   const ReportDailyScreen({super.key});
@@ -134,7 +134,7 @@ class _ReportDailyScreenState extends State<ReportDailyScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: const AppDrawerPos(),
+      drawer: const AppDrawer(section: 'pos'),
       appBar: AppBar(
         title: const Text('Daily Report'),
       ),

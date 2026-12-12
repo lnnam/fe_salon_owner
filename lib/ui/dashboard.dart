@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:salonapp/constants.dart';
 import 'package:salonapp/services/helper.dart';
 import 'package:salonapp/main.dart';
-import 'package:salonapp/ui/common/drawer_dashboard.dart';
+import 'package:salonapp/ui/common/app_drawer.dart';
 
 class Dashboard extends StatelessWidget {
   const Dashboard({super.key});
@@ -21,17 +21,17 @@ class Dashboard extends StatelessWidget {
         route: '/booking',
       ),
       const _DashboardAction(
-        title: 'Go Sale',
+        title: 'Sale',
         icon: Icons.point_of_sale_outlined,
         route: '/pos',
       ),
       const _DashboardAction(
-        title: 'Go Check-in',
+        title: 'Check-in',
         icon: Icons.login_rounded,
         route: '/checkin',
       ),
       const _DashboardAction(
-        title: 'Go Check-out',
+        title: 'Check-out',
         icon: Icons.logout_rounded,
         route: '/checkout',
       ),
@@ -41,7 +41,7 @@ class Dashboard extends StatelessWidget {
         route: '/expenses',
       ),
       const _DashboardAction(
-        title: 'Note',
+        title: 'Notes',
         icon: Icons.note_outlined,
         route: '/notes',
       ),
@@ -52,7 +52,7 @@ class Dashboard extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Dashboard'),
       ),
-      drawer: const AppDrawerDashboard(),
+      drawer: const AppDrawer(section: 'dashboard'),
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(

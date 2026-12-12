@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:salonapp/ui/common/drawer_dashboard.dart';
+import 'package:salonapp/ui/common/app_drawer.dart';
 import 'package:salonapp/services/helper.dart';
 
 class Home extends StatelessWidget {
@@ -13,7 +13,7 @@ class Home extends StatelessWidget {
       appBar: AppBar(
           title: const Text('Salon APP'),
           iconTheme: const IconThemeData(color: Colors.white)),
-      drawer: const AppDrawerDashboard(),
+      drawer: const AppDrawer(section: 'dashboard'),
       body: Center(
         child: ElevatedButton(
           onPressed: () {

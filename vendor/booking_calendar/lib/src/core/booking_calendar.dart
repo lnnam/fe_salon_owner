@@ -35,6 +35,8 @@ class BookingCalendar extends StatelessWidget {
       this.wholeDayIsBookedWidget,
       this.pauseSlotColor,
       this.pauseSlotText,
+      this.warningSlotColor,
+      this.warningSlotText,
       this.pauseSlots,
       this.hideBreakTime,
       this.locale,
@@ -104,6 +106,12 @@ class BookingCalendar extends StatelessWidget {
   final String? selectedSlotText;
   final String? availableSlotText;
   final String? pauseSlotText;
+
+  /// Colour/legend for warning slots: tappable slots supplied via the
+  /// stream result map's 'warning' list (e.g. after-closing slots the
+  /// owner may still book). Null colour = deep orange.
+  final Color? warningSlotColor;
+  final String? warningSlotText;
   final TextStyle? bookedSlotTextStyle;
   final TextStyle? availableSlotTextStyle;
   final TextStyle? selectedSlotTextStyle;
@@ -179,6 +187,8 @@ class BookingCalendar extends StatelessWidget {
         wholeDayIsBookedWidget: wholeDayIsBookedWidget,
         pauseSlotColor: pauseSlotColor,
         pauseSlotText: pauseSlotText,
+        warningSlotColor: warningSlotColor,
+        warningSlotText: warningSlotText,
         hideBreakTime: hideBreakTime,
         locale: locale,
         startingDayOfWeek: startingDayOfWeek,
