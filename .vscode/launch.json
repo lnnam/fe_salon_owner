@@ -13,7 +13,8 @@
             "args": [
                 "-d",
                 "chrome",
-                "--web-port=3001"
+                "--web-port=3001",
+                "--dart-define=API_URL=http://localhost:8081"
             ]
         }
     ]

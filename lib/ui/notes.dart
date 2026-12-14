@@ -11,7 +11,7 @@ import 'package:salonapp/ui/expenses.dart' show ApiException;
 
 // Notes screen ("Note"), wired to the test backend notes API
 // (GET/POST/PUT/DELETE /api/notes). Admin token from SharedPreferences
-// key 'token'. UI in English, currency £.
+// key 'token'. UI in English.
 // A note has: title, amount, note text, category, date.
 // Category is a combobox of the managed note categories (tblnote_category,
 // GET/POST/PUT/DELETE /api/notes/categories) with its own manager screen
@@ -20,16 +20,19 @@ import 'package:salonapp/ui/expenses.dart' show ApiException;
 // category name as stored text.
 // The list can be filtered by category: the dropdown offers "All
 // categories" plus the managed note categories. Filtering is client-side;
-// day grouping and day totals reflect the filtered list. A note whose
-// category was deleted still shows under "All categories".
+// week and day totals reflect the filtered list. A note whose category was
+// deleted still shows under "All categories".
 
-String _fmtMoney(num value) => '£${value.toStringAsFixed(2)}';
+String _fmtAmount(num value) => value.toStringAsFixed(2);
 
 String _monthKey(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}';
 
 String _dateKey(DateTime d) =>
     '${_monthKey(d)}-${d.day.toString().padLeft(2, '0')}';
+
+String _weekStartKey(DateTime d) =>
+    _dateKey(DateTime(d.year, d.month, d.day - d.weekday + 1));
 
 String _displayDate(String iso) {
   // 'YYYY-MM-DD' -> 'dd/MM/yyyy'
@@ -71,7 +74,8 @@ class NotesApi {
       body = null;
     }
     if (response.statusCode == 401) {
-      throw ApiException(401, 'Your login session has expired, please log in again.');
+      throw ApiException(
+          401, 'Your login session has expired, please log in again.');
     }
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return body;
@@ -185,8 +189,8 @@ class _NotesScreenState extends State<NotesScreen> {
   List<Map<String, dynamic>> get _filteredNotes {
     if (_filterCategory == null) return _notes;
     return _notes
-        .where((n) =>
-            (n['category']?.toString() ?? '').trim() == _filterCategory)
+        .where(
+            (n) => (n['category']?.toString() ?? '').trim() == _filterCategory)
         .toList();
   }
 
@@ -253,8 +257,7 @@ class _NotesScreenState extends State<NotesScreen> {
 
   Future<void> _openNoteDialog({Map<String, dynamic>? existing}) async {
     if (_managedCategories.isEmpty) {
-      _showSnack('Could not load categories, please try again.',
-          isError: true);
+      _showSnack('Could not load categories, please try again.', isError: true);
       return;
     }
     // Returns the saved note's category (or null if cancelled), so the
@@ -405,8 +408,7 @@ class _NotesScreenState extends State<NotesScreen> {
                       child: Text(c),
                     )),
               ],
-              onChanged: (value) =>
-                  setState(() => _filterCategory = value),
+              onChanged: (value) => setState(() => _filterCategory = value),
             ),
           ),
         ],
@@ -414,74 +416,127 @@ class _NotesScreenState extends State<NotesScreen> {
     );
   }
 
-  /// Notes grouped by day (newest first), like the expenses list.
-  /// Uses the filtered list, so day totals reflect the filter.
+  /// Notes grouped by Monday-starting week, then by day. Totals use both
+  /// amounts and reflect the active category filter.
   Widget _buildNotesList() {
     final notes = _filteredNotes;
     if (notes.isEmpty) return const SizedBox.shrink();
     final sorted = List<Map<String, dynamic>>.from(notes)
       ..sort((a, b) => (b['note_date']?.toString() ?? '')
           .compareTo(a['note_date']?.toString() ?? ''));
-    final Map<String, List<Map<String, dynamic>>> byDay = {};
+    final Map<String, List<Map<String, dynamic>>> byWeek = {};
     for (final n in sorted) {
       final day = (n['note_date']?.toString() ?? '').substring(0, 10);
-      byDay.putIfAbsent(day, () => []).add(n);
+      final date = DateTime.tryParse(day);
+      final week = date == null ? day : _weekStartKey(date);
+      byWeek.putIfAbsent(week, () => []).add(n);
     }
-    final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
+    final weeks = byWeek.keys.toList()..sort((a, b) => b.compareTo(a));
     return ListView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: days.length,
+      itemCount: weeks.length,
       itemBuilder: (context, index) {
-        final day = days[index];
-        final items = byDay[day]!;
-        final date = DateTime.tryParse(day);
-        final dayTotal =
-            items.fold<num>(0, (sum, n) => sum + _asNum(n['amount']));
+        final week = weeks[index];
+        final weekItems = byWeek[week]!;
+        final weekStart = DateTime.tryParse(week);
+        final weekEnd = weekStart == null
+            ? week
+            : _dateKey(weekStart.add(const Duration(days: 6)));
+        final weekAmount1Total =
+            weekItems.fold<num>(0, (sum, n) => sum + _asNum(n['amount']));
+        final weekAmount2Total =
+            weekItems.fold<num>(0, (sum, n) => sum + _asNum(n['amount2']));
+        final Map<String, List<Map<String, dynamic>>> byDay = {};
+        for (final n in weekItems) {
+          final day = (n['note_date']?.toString() ?? '').substring(0, 10);
+          byDay.putIfAbsent(day, () => []).add(n);
+        }
+        final days = byDay.keys.toList()..sort((a, b) => b.compareTo(a));
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
               width: double.infinity,
-              color: Colors.grey.shade200,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              color: Colors.grey.shade300,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    date == null
-                        ? _displayDate(day)
-                        : '${_weekdayName(date)}, ${_displayDate(day)}',
+                    'Week: ${_displayDate(week)} - ${_displayDate(weekEnd)}',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  Text(_fmtMoney(dayTotal),
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'T1: ${_fmtAmount(weekAmount1Total)}',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    'T2: ${_fmtAmount(weekAmount2Total)}',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ],
               ),
             ),
-            ...items.map((n) {
-              final noteText = n['note']?.toString() ?? '';
-              return ListTile(
-                leading: const Icon(Icons.note_outlined, color: Colors.grey),
-                title: Text(n['title']?.toString() ?? ''),
-                subtitle: Text(
-                  '${n['category'] ?? ''}${noteText.isNotEmpty ? ' — $noteText' : ''}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(_fmtMoney(_asNum(n['amount'])),
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
-                    IconButton(
-                      icon:
-                          const Icon(Icons.delete_outline, color: Colors.red),
-                      onPressed: () => _deleteNote(n),
+            ...days.map((day) {
+              final items = byDay[day]!;
+              final date = DateTime.tryParse(day);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    color: Colors.grey.shade200,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    child: Text(
+                      date == null
+                          ? _displayDate(day)
+                          : '${_weekdayName(date)}, ${_displayDate(day)}',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
-                  ],
-                ),
-                onTap: () => _openNoteDialog(existing: n),
+                  ),
+                  ...items.map((n) {
+                    final noteText = n['note']?.toString() ?? '';
+                    return ListTile(
+                      leading:
+                          const Icon(Icons.note_outlined, color: Colors.grey),
+                      title: Text(n['title']?.toString() ?? ''),
+                      subtitle: Text(
+                        '${n['category'] ?? ''}${noteText.isNotEmpty ? ' — $noteText' : ''}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                'A1: ${_fmtAmount(_asNum(n['amount']))}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold),
+                              ),
+                              Text(
+                                'A2: ${_fmtAmount(_asNum(n['amount2']))}',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline,
+                                color: Colors.red),
+                            onPressed: () => _deleteNote(n),
+                          ),
+                        ],
+                      ),
+                      onTap: () => _openNoteDialog(existing: n),
+                    );
+                  }),
+                ],
               );
             }),
           ],
@@ -519,6 +574,7 @@ class _NoteFormDialogState extends State<_NoteFormDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _titleController;
   late final TextEditingController _amountController;
+  late final TextEditingController _amount2Controller;
   late final TextEditingController _noteController;
   late List<String> _categories;
   late String _category;
@@ -535,8 +591,9 @@ class _NoteFormDialogState extends State<_NoteFormDialog> {
     final amount = n?['amount'];
     _amountController = TextEditingController(
         text: amount == null ? '' : (amount as num).toString());
-    _noteController =
-        TextEditingController(text: n?['note']?.toString() ?? '');
+    _amount2Controller =
+        TextEditingController(text: n?['amount2']?.toString() ?? '');
+    _noteController = TextEditingController(text: n?['note']?.toString() ?? '');
     _categories = List.of(widget.categories);
     _category = n?['category']?.toString() ?? _categories.first;
     if (!_categories.contains(_category)) {
@@ -555,6 +612,7 @@ class _NoteFormDialogState extends State<_NoteFormDialog> {
   void dispose() {
     _titleController.dispose();
     _amountController.dispose();
+    _amount2Controller.dispose();
     _noteController.dispose();
     super.dispose();
   }
@@ -595,6 +653,12 @@ class _NoteFormDialogState extends State<_NoteFormDialog> {
       setState(() => _error = 'Amount must be greater than 0.');
       return;
     }
+    final amount2Text = _amount2Controller.text.trim();
+    final amount2 = amount2Text.isEmpty ? 0 : double.tryParse(amount2Text);
+    if (amount2 == null || amount2 < 0) {
+      setState(() => _error = 'A2 must be 0 or greater.');
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -602,6 +666,7 @@ class _NoteFormDialogState extends State<_NoteFormDialog> {
     final body = <String, dynamic>{
       'title': _titleController.text.trim(),
       'amount': amount,
+      'amount2': amount2,
       'note': _noteController.text.trim(),
       'category': _category,
       'note_date': _dateKey(_date),
@@ -648,18 +713,30 @@ class _NoteFormDialogState extends State<_NoteFormDialog> {
                 TextFormField(
                   controller: _titleController,
                   decoration: const InputDecoration(labelText: 'Title *'),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Enter a title'
-                      : null,
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Enter a title' : null,
                 ),
                 TextFormField(
                   controller: _amountController,
-                  decoration: const InputDecoration(labelText: 'Amount (£) *'),
+                  decoration: const InputDecoration(labelText: 'A1'),
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   validator: (v) {
                     final n = double.tryParse(v?.trim() ?? '');
                     if (n == null || n <= 0) return 'Enter a valid amount';
+                    return null;
+                  },
+                ),
+                TextFormField(
+                  controller: _amount2Controller,
+                  decoration: const InputDecoration(labelText: 'A2'),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  validator: (v) {
+                    final value = v?.trim() ?? '';
+                    if (value.isEmpty) return null;
+                    final n = double.tryParse(value);
+                    if (n == null || n < 0) return 'Enter a valid amount';
                     return null;
                   },
                 ),
