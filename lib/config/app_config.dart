@@ -1,7 +1,8 @@
 class AppConfig {
   static const api_url = String.fromEnvironment(
     'API_URL',
-    defaultValue: 'https://apiclient.greatyarmouthnails.com',
+    //defaultValue: 'https://apiclient.greatyarmouthnails.com',
+    defaultValue: 'http://localhost:8080',
   );
   static const api_url_login = '$api_url/api/auth/signin';
   static const api_url_booking_home = '$api_url/api/booking/owner/list';

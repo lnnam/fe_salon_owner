@@ -4,14 +4,15 @@ A new Flutter project.
 
 ## Local backend
 
-Start the backend on port 8081, then run:
+Start the backend on port 8080, then run the app:
 
 ```sh
-flutter run -d chrome --web-port 8082 --dart-define=API_URL=http://localhost:8081
+flutter run -d chrome --web-port 8082
 ```
 
-Without `API_URL`, the app uses the production API. Check the backend's
-database configuration before changing data.
+The app uses `http://localhost:8080` by default. Override it with
+`--dart-define=API_URL=<url>` when needed. Check the backend's database
+configuration before changing data.
 
 ## Getting Started
 

@@ -24,6 +24,7 @@ class _SettingPageState extends State<SettingPage> {
   bool _openSunday = false;
   bool _autoconfirm = false;
   bool _aicheck = false;
+  bool _isLoading = true;
   final List<DateTime> _selectedDaysOff = [];
 
   @override
@@ -35,12 +36,13 @@ class _SettingPageState extends State<SettingPage> {
     _bookingInforController = TextEditingController(text: '');
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       // Load booking settings from provider
       _loadSettingsFromProvider();
     });
   }
 
-  void _loadSettingsFromProvider() {
+  Future<void> _loadSettingsFromProvider() async {
     final settingProvider =
         Provider.of<SettingProvider>(context, listen: false);
 
@@ -51,11 +53,64 @@ class _SettingPageState extends State<SettingPage> {
     } else {
       // Provider is empty after page reload, load from SharedPreferences
       print('[SettingPage] Provider is empty, loading from SharedPreferences');
-      _loadSettingsFromStorage();
+      await _loadSettingsFromStorage();
+    }
+
+    await _loadSettingsFromServer(settingProvider);
+  }
+
+  Future<void> _loadSettingsFromServer(SettingProvider settingProvider) async {
+    try {
+      final currentUser = await getCurrentUser();
+      final settings = await apiManager.fetchAppSettings(currentUser.token);
+      if (!mounted) return;
+      if (settings == null) {
+        _showLoadError(
+            'Could not load booking settings. Showing cached values.');
+        return;
+      }
+      if (!settings.containsKey('booking_infor')) {
+        _showLoadError(
+            'The server did not return the booking message. Showing cached values.');
+        return;
+      }
+
+      final bookingSettings = {
+        'pkey': settings['pkey'] ?? '',
+        'num_staff_for_autobooking': settings['num_staff_for_autobooking'] ?? 4,
+        'onoff': settings['onoff'] ?? 'true',
+        'sundayoff': settings['sundayoff'] ?? 'false',
+        'autoconfirm': settings['autoconfirm'] ?? 'false',
+        'aicheck': settings['ai_check'] ?? settings['aicheck'] ?? 'no',
+        'listoffday': settings['listoffday'] ?? '',
+        'listhouroff': settings['listhouroff'] ?? '',
+        'booking_lead_time': settings['booking_lead_time'] ?? 0,
+        'booking_infor': settings['booking_infor'] ?? '',
+        'booking_infor_enabled': settings['booking_infor_enabled'] ?? 0,
+      };
+
+      settingProvider.updateBookingSettings(bookingSettings);
+      _applySettings(bookingSettings);
+      print('[SettingPage] Refreshed booking settings from server');
+    } catch (e) {
+      print('[SettingPage] Error refreshing booking settings from server: $e');
+      if (mounted) {
+        _showLoadError(
+            'Could not load booking settings. Showing cached values.');
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  void _showLoadError(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
   void _applySettings(Map<String, dynamic> settings) {
+    if (!mounted) return;
+
     setState(() {
       // Load numeric value - ensure it's converted to string for TextField
       if (settings['num_staff_for_autobooking'] != null) {
@@ -84,28 +139,22 @@ class _SettingPageState extends State<SettingPage> {
 
       // Load booking message + on/off toggle (banner on the customer
       // booking page). Toggle defaults to OFF when the setting is absent.
-      if (settings['booking_infor'] != null) {
-        _bookingInforController.text =
-            settings['booking_infor'].toString();
-      }
-      _bookingInforEnabled =
-          _parseEnabled(settings['booking_infor_enabled']);
+      _bookingInforController.text =
+          settings['booking_infor']?.toString() ?? '';
+      _bookingInforEnabled = _parseEnabled(settings['booking_infor_enabled']);
 
       // Load days off
-      if (settings['listoffday'] != null &&
-          settings['listoffday'].toString().isNotEmpty) {
-        _selectedDaysOff.clear();
-        final dateFormat = RegExp(r'(\d{4})-(\d{2})-(\d{2})');
-        final matches =
-            dateFormat.allMatches(settings['listoffday'].toString());
-        for (var match in matches) {
-          final year = int.parse(match.group(1)!);
-          final month = int.parse(match.group(2)!);
-          final day = int.parse(match.group(3)!);
-          _selectedDaysOff.add(DateTime(year, month, day));
-        }
-        _selectedDaysOff.sort();
+      _selectedDaysOff.clear();
+      final dateFormat = RegExp(r'(\d{4})-(\d{2})-(\d{2})');
+      final matches =
+          dateFormat.allMatches(settings['listoffday']?.toString() ?? '');
+      for (var match in matches) {
+        final year = int.parse(match.group(1)!);
+        final month = int.parse(match.group(2)!);
+        final day = int.parse(match.group(3)!);
+        _selectedDaysOff.add(DateTime(year, month, day));
       }
+      _selectedDaysOff.sort();
     });
   }
 
@@ -115,6 +164,7 @@ class _SettingPageState extends State<SettingPage> {
       final bookingSettingsJson = prefs.getString('bookingSettings');
 
       if (bookingSettingsJson != null) {
+        if (!mounted) return;
         final bookingSettings =
             jsonDecode(bookingSettingsJson) as Map<String, dynamic>;
         print(
@@ -127,12 +177,13 @@ class _SettingPageState extends State<SettingPage> {
 
         _applySettings(bookingSettings);
       } else {
+        if (!mounted) return;
         print('[SettingPage] No settings in SharedPreferences, using defaults');
         _setDefaultValues();
       }
     } catch (e) {
       print('[SettingPage] Error loading from storage: $e');
-      _setDefaultValues();
+      if (mounted) _setDefaultValues();
     }
   }
 
@@ -341,12 +392,20 @@ class _SettingPageState extends State<SettingPage> {
 
   @override
   Widget build(BuildContext context) {
+    final appBar = AppBar(
+      title: const Text('System'),
+      elevation: 0,
+      backgroundColor: const Color(COLOR_PRIMARY),
+    );
+    if (_isLoading) {
+      return Scaffold(
+        appBar: appBar,
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('System'),
-        elevation: 0,
-        backgroundColor: const Color(COLOR_PRIMARY),
-      ),
+      appBar: appBar,
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(16.0),

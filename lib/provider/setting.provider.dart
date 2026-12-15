@@ -59,7 +59,9 @@ class SettingProvider with ChangeNotifier {
 
       // Also load booking settings
       final bookingJson = prefs.getString('bookingSettings');
-      if (bookingJson != null && bookingJson.isNotEmpty) {
+      if (_bookingSettings == null &&
+          bookingJson != null &&
+          bookingJson.isNotEmpty) {
         final bookingSettings = jsonDecode(bookingJson) as Map<String, dynamic>;
         _bookingSettings = bookingSettings;
         print(
