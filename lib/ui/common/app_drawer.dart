@@ -56,6 +56,7 @@ class AppDrawer extends StatelessWidget {
     '/receipt': 'receipt',
     '/report': 'report',
     '/report-daily': 'report-daily',
+    '/report-sales': 'report-sales',
   };
 
   // Home tile of each section, used as the highlight fallback when the
@@ -252,6 +253,14 @@ class AppDrawer extends StatelessWidget {
               icon: Icons.calendar_view_week_outlined,
               title: 'Daily Report',
               onTap: () => safePushReplacementNamed(context, '/report-daily'),
+            ),
+            _tile(
+              context,
+              key: 'report-sales',
+              current: current,
+              icon: Icons.summarize_rounded,
+              title: 'Sales Report',
+              onTap: () => safePushReplacementNamed(context, '/report-sales'),
             ),
           ],
           _sectionLabel('MANAGE'),

@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:salonapp/ui/pos/home.dart';
 import 'package:salonapp/ui/pos/receipt.dart';
 import 'package:salonapp/ui/pos/report_daily.dart';
+import 'package:salonapp/ui/pos/report_sales.dart';
 import 'package:salonapp/ui/pos/report_summary.dart';
 import 'package:salonapp/ui/booking/home.dart';
 import 'package:flutter/rendering.dart';
@@ -108,6 +109,7 @@ class MyAppState extends State<MyApp> with WidgetsBindingObserver {
         '/pos': (context) => const SaleScreen(),
         '/receipt': (context) => const ReceiptScreen(),
         '/report-daily': (context) => const ReportDailyScreen(),
+        '/report-sales': (context) => const SalesReportScreen(),
         '/report': (context) => const ReportScreen(),
         '/checkin': (context) => const CheckInScreen(),
         '/checkout': (context) => const CheckOutScreen(),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:salonapp/api/api_manager.dart';
+import 'package:salonapp/services/pos_sales_report_range.dart';
 import 'package:salonapp/ui/common/app_drawer.dart';
 
 class ReportDailyScreen extends StatefulWidget {
@@ -86,13 +87,37 @@ class _ReportDailyScreenState extends State<ReportDailyScreen> {
     });
 
     try {
-      final data = await apiManager.pos.getPosReportDaily(
-        from: _fmtDate(_fromDate),
-        to: _fmtDate(_toDate),
+      var requestCount = 0;
+      final weekPayments = <String, ({double cash, double card})>{};
+      final data = await loadPosSalesReportRange(
+        from: _fromDate,
+        to: _toDate,
+        loadReport: ({required from, required to}) async {
+          requestCount++;
+          final response =
+              await apiManager.pos.getPosReportDaily(from: from, to: to);
+          for (final week in _DailyReport.fromJson(response).weeks) {
+            final previous = weekPayments[week.weekStart];
+            weekPayments[week.weekStart] = (
+              cash: (previous?.cash ?? 0) + week.cashTotal,
+              card: (previous?.card ?? 0) + week.cardTotal,
+            );
+          }
+          return response;
+        },
       );
 
+      if (requestCount > 1) {
+        // The range merger combines weeks but does not retain payment totals.
+        for (final week in (data['weeks'] as List).cast<Map<String, dynamic>>()) {
+          final payment = weekPayments[week['week_start']]!;
+          week['cash_total'] = payment.cash;
+          week['card_total'] = payment.card;
+        }
+      }
       final parsed = _DailyReport.fromJson(data);
 
+      if (!mounted) return;
       setState(() {
         _report = parsed;
         _fromDate = parsed.dateFrom;
@@ -100,6 +125,7 @@ class _ReportDailyScreenState extends State<ReportDailyScreen> {
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.toString();
         _isLoading = false;
@@ -108,25 +134,27 @@ class _ReportDailyScreenState extends State<ReportDailyScreen> {
   }
 
   Future<void> _pickFromDate() async {
+    final earliest = DateTime(_toDate.year, _toDate.month, _toDate.day - 364);
     final picked = await showDatePicker(
       context: context,
       initialDate: _fromDate,
-      firstDate: DateTime(2020),
+      firstDate: earliest.isBefore(DateTime(2020)) ? DateTime(2020) : earliest,
       lastDate: _toDate,
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
     setState(() => _fromDate = picked);
     await _loadReport();
   }
 
   Future<void> _pickToDate() async {
+    final latest = DateTime(_fromDate.year, _fromDate.month, _fromDate.day + 364);
     final picked = await showDatePicker(
       context: context,
       initialDate: _toDate,
       firstDate: _fromDate,
-      lastDate: DateTime(2100),
+      lastDate: latest.isAfter(DateTime(2100)) ? DateTime(2100) : latest,
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
     setState(() => _toDate = picked);
     await _loadReport();
   }

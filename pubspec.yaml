@@ -47,6 +47,10 @@ dependencies:
     path: vendor/booking_calendar
   url_launcher: ^6.2.0
   sticky_headers: ^0.3.0
+  pdf: ^3.12.0
+  printing: ^5.14.3
+  # image 4.9+ requires a newer archive API than pdf 3.12 permits.
+  image: ">=4.1.0 <4.9.0"
   
 dev_dependencies:
   flutter_test:
