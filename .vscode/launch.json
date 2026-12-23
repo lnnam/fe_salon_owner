@@ -14,7 +14,7 @@
                 "-d",
                 "chrome",
                 "--web-port=3001",
-                "--dart-define=API_URL=http://localhost:8080"
+                "--dart-define=API_URL=https://apiclient.greatyarmouthnails.com"
             ]
         }
     ]

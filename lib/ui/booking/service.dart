@@ -6,6 +6,7 @@ import 'package:salonapp/services/helper.dart';
 import 'package:salonapp/provider/booking.provider.dart';
 import 'home.dart';
 import 'calendar.dart'; // Import SchedulePage
+import 'customer.dart';
 import 'summary.dart';
 
 class ServicePage extends StatefulWidget {
@@ -104,6 +105,10 @@ class ServicePageState extends State<ServicePage> {
 
                           if (isEditMode) {
                             safePush(context, const SummaryPage());
+                          } else if (bookingProvider
+                                  .onbooking.schedule?['bookingStart'] !=
+                              null) {
+                            safePush(context, const CustomerPage());
                           } else {
                             safePush(context, const BookingCalendarPage());
                           }

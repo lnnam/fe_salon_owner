@@ -148,42 +148,6 @@ class Dashboard extends StatelessWidget {
           ],
         ),
       ),
-      bottomNavigationBar: BottomAppBar(
-        color: color,
-        child: SizedBox(
-          height: 56.0,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              IconButton(
-                onPressed: () {
-                  safePushReplacementNamed(context, '/booking');
-                },
-                icon: const Icon(Icons.event, color: Colors.white),
-              ),
-              IconButton(
-                onPressed: () {
-                  safePushReplacementNamed(context, '/pos');
-                },
-                icon: const Icon(Icons.shopping_cart, color: Colors.white),
-              ),
-              IconButton(
-                onPressed: () {
-                  safePushReplacementNamed(context, '/checkin');
-                },
-                icon: const Icon(Icons.check_circle, color: Colors.white),
-              ),
-              IconButton(
-                onPressed: () {
-                  safePushReplacementNamed(context, '/checkout');
-                },
-                icon:
-                    const Icon(Icons.check_circle_outline, color: Colors.white),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
@@ -241,6 +205,7 @@ class CheckInScreen extends StatelessWidget {
         title: const Text('Check-in'),
         backgroundColor: Colors.blue, // Set app bar color
       ),
+      drawer: const AppDrawer(section: 'dashboard'),
       body: const Center(
         child: Text('Check-in Screen'),
       ),
@@ -258,6 +223,7 @@ class CheckOutScreen extends StatelessWidget {
         title: const Text('Check-out'),
         backgroundColor: Colors.blue, // Set app bar color
       ),
+      drawer: const AppDrawer(section: 'dashboard'),
       body: const Center(
         child: Text('Check-out Screen'),
       ),

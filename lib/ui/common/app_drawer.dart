@@ -7,33 +7,7 @@ import 'package:salonapp/ui/customer/customer_list.dart';
 import 'package:salonapp/ui/dashboard.dart';
 import 'package:salonapp/ui/staff/home.dart';
 
-// One shared left menu for the whole owner app, used on every screen.
-// Sections, in fixed order:
-//   MAIN: Dashboard, Appointment, Sale, Check-in, Check-out
-//   <module> (only inside that module): its own pages
-//   MANAGE: Customers, Staff
-//   SYSTEM: Settings, Logout
-//
-// `section` says which module the screen belongs to, so the matching
-// contextual section is shown:
-//   'dashboard' | 'booking' | 'pos' | 'expenses' | 'notes'
-// Booking and Dashboard have no contextual section.
-//
-// The current page's tile is highlighted from the current named route
-// (ModalRoute name); when the screen was pushed as a widget with no
-// named route, the section's home tile is highlighted instead.
-//
-// Replaces the five per-module drawers (drawer_booking.dart,
-// drawer_dashboard.dart, drawer_expenses.dart, drawer_notes.dart,
-// drawer_pos.dart), which are kept for now but no longer used.
-//
-// Fixed while doing this: the old booking drawer had 'Go Checkout'
-// pointing at '/setting', which is not a route, so tapping it went
-// nowhere. It is now 'Check-out' -> '/checkout'.
-// NOTE: the old dashboard drawer had a 'Profile' item pointing at
-// '/profile', which is also not a route and no profile screen exists
-// in the app, so Profile is deliberately NOT in this drawer. If a
-// profile screen is built later, add it back under SYSTEM.
+// Shared navigation drawer for all owner app modules.
 class AppDrawer extends StatelessWidget {
   final String section;
 
@@ -47,7 +21,7 @@ class AppDrawer extends StatelessWidget {
     '/pos': 'pos',
     '/checkin': 'checkin',
     '/checkout': 'checkout',
-    '/expenses': 'expenses',
+    '/expenses': 'expenses-list',
     '/expenses/categories': 'expenses-categories',
     '/expenses/recurring': 'expenses-recurring',
     '/expenses/report': 'expenses-report',
@@ -59,13 +33,11 @@ class AppDrawer extends StatelessWidget {
     '/report-sales': 'report-sales',
   };
 
-  // Home tile of each section, used as the highlight fallback when the
-  // current screen has no named route.
   static const Map<String, String> _sectionHomeTiles = {
     'dashboard': 'dashboard',
     'booking': 'booking',
     'pos': 'pos',
-    'expenses': 'expenses',
+    'expenses': 'expenses-list',
     'notes': 'notes',
   };
 
@@ -151,7 +123,7 @@ class AppDrawer extends StatelessWidget {
             key: 'pos',
             current: current,
             icon: Icons.point_of_sale_outlined,
-            title: 'Sale',
+            title: 'Point of Sale',
             onTap: () => safePushReplacementNamed(context, '/pos'),
           ),
           _tile(
@@ -170,99 +142,6 @@ class AppDrawer extends StatelessWidget {
             title: 'Check-out',
             onTap: () => safePushReplacementNamed(context, '/checkout'),
           ),
-          if (section == 'expenses') ...[
-            _sectionLabel('EXPENSES'),
-            _tile(
-              context,
-              key: 'expenses',
-              current: current,
-              icon: Icons.receipt_long_outlined,
-              title: 'Expense list',
-              onTap: () => safePushReplacementNamed(context, '/expenses'),
-            ),
-            _tile(
-              context,
-              key: 'expenses-categories',
-              current: current,
-              icon: Icons.category_outlined,
-              title: 'Categories',
-              onTap: () =>
-                  safePushReplacementNamed(context, '/expenses/categories'),
-            ),
-            _tile(
-              context,
-              key: 'expenses-recurring',
-              current: current,
-              icon: Icons.repeat_outlined,
-              title: 'Recurring expenses',
-              onTap: () =>
-                  safePushReplacementNamed(context, '/expenses/recurring'),
-            ),
-            _tile(
-              context,
-              key: 'expenses-report',
-              current: current,
-              icon: Icons.bar_chart_outlined,
-              title: 'Expense report',
-              onTap: () =>
-                  safePushReplacementNamed(context, '/expenses/report'),
-            ),
-          ],
-          if (section == 'notes') ...[
-            _sectionLabel('NOTES'),
-            _tile(
-              context,
-              key: 'notes',
-              current: current,
-              icon: Icons.note_outlined,
-              title: 'Notes',
-              onTap: () => safePushReplacementNamed(context, '/notes'),
-            ),
-            _tile(
-              context,
-              key: 'notes-categories',
-              current: current,
-              icon: Icons.category_outlined,
-              title: 'Categories',
-              onTap: () =>
-                  safePushReplacementNamed(context, '/notes/categories'),
-            ),
-          ],
-          if (section == 'pos') ...[
-            _sectionLabel('SALE'),
-            _tile(
-              context,
-              key: 'receipt',
-              current: current,
-              icon: Icons.receipt_long_outlined,
-              title: 'Receipt',
-              onTap: () => safePushReplacementNamed(context, '/receipt'),
-            ),
-            _tile(
-              context,
-              key: 'report',
-              current: current,
-              icon: Icons.summarize_outlined,
-              title: 'Summary Report',
-              onTap: () => safePushReplacementNamed(context, '/report'),
-            ),
-            _tile(
-              context,
-              key: 'report-daily',
-              current: current,
-              icon: Icons.calendar_view_week_outlined,
-              title: 'Daily Report',
-              onTap: () => safePushReplacementNamed(context, '/report-daily'),
-            ),
-            _tile(
-              context,
-              key: 'report-sales',
-              current: current,
-              icon: Icons.summarize_rounded,
-              title: 'Sales Report',
-              onTap: () => safePushReplacementNamed(context, '/report-sales'),
-            ),
-          ],
           _sectionLabel('MANAGE'),
           _tile(
             context,
@@ -280,7 +159,106 @@ class AppDrawer extends StatelessWidget {
             title: 'Staff',
             onTap: () => safePush(context, const StaffListPage()),
           ),
-          _sectionLabel('SYSTEM'),
+          _sectionLabel('FINANCE & REPORTS'),
+          _group(
+            key: 'drawer-expenses',
+            title: 'Expenses',
+            icon: Icons.receipt_long_outlined,
+            expanded: current.startsWith('expenses-'),
+            children: [
+              _nestedTile(
+                context,
+                key: 'expenses-list',
+                current: current,
+                title: 'Expense list',
+                onTap: () => safePushReplacementNamed(context, '/expenses'),
+              ),
+              _nestedTile(
+                context,
+                key: 'expenses-categories',
+                current: current,
+                title: 'Categories',
+                onTap: () =>
+                    safePushReplacementNamed(context, '/expenses/categories'),
+              ),
+              _nestedTile(
+                context,
+                key: 'expenses-recurring',
+                current: current,
+                title: 'Recurring expenses',
+                onTap: () =>
+                    safePushReplacementNamed(context, '/expenses/recurring'),
+              ),
+              _nestedTile(
+                context,
+                key: 'expenses-report',
+                current: current,
+                title: 'Expense report',
+                onTap: () =>
+                    safePushReplacementNamed(context, '/expenses/report'),
+              ),
+            ],
+          ),
+          _group(
+            key: 'drawer-sales-reports',
+            title: 'Sales & reports',
+            icon: Icons.bar_chart_outlined,
+            expanded: current == 'receipt' || current.startsWith('report'),
+            children: [
+              _nestedTile(
+                context,
+                key: 'receipt',
+                current: current,
+                title: 'Receipts',
+                onTap: () => safePushReplacementNamed(context, '/receipt'),
+              ),
+              _nestedTile(
+                context,
+                key: 'report',
+                current: current,
+                title: 'Summary report',
+                onTap: () => safePushReplacementNamed(context, '/report'),
+              ),
+              _nestedTile(
+                context,
+                key: 'report-daily',
+                current: current,
+                title: 'Daily report',
+                onTap: () => safePushReplacementNamed(context, '/report-daily'),
+              ),
+              _nestedTile(
+                context,
+                key: 'report-sales',
+                current: current,
+                title: 'Sales report',
+                onTap: () => safePushReplacementNamed(context, '/report-sales'),
+              ),
+            ],
+          ),
+          _sectionLabel('WORKSPACE'),
+          _group(
+            key: 'drawer-notes',
+            title: 'Notes',
+            icon: Icons.note_outlined,
+            expanded: current.startsWith('notes'),
+            children: [
+              _nestedTile(
+                context,
+                key: 'notes',
+                current: current,
+                title: 'Notes list',
+                onTap: () => safePushReplacementNamed(context, '/notes'),
+              ),
+              _nestedTile(
+                context,
+                key: 'notes-categories',
+                current: current,
+                title: 'Categories',
+                onTap: () =>
+                    safePushReplacementNamed(context, '/notes/categories'),
+              ),
+            ],
+          ),
           _tile(
             context,
             key: 'settings',
@@ -314,6 +292,41 @@ class AppDrawer extends StatelessWidget {
           color: Colors.grey.shade600,
         ),
       ),
+    );
+  }
+
+  Widget _group({
+    required String key,
+    required String title,
+    required IconData icon,
+    required bool expanded,
+    required List<Widget> children,
+  }) {
+    return ExpansionTile(
+      key: PageStorageKey<String>(key),
+      leading: Icon(icon),
+      title: Text(title),
+      initiallyExpanded: expanded,
+      childrenPadding: EdgeInsets.zero,
+      children: children,
+    );
+  }
+
+  Widget _nestedTile(
+    BuildContext context, {
+    required String key,
+    required String current,
+    required String title,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      contentPadding: const EdgeInsets.only(left: 56, right: 16),
+      dense: true,
+      title: Text(title),
+      selected: key == current,
+      selectedColor: const Color(COLOR_PRIMARY),
+      selectedTileColor: const Color(COLOR_PRIMARY).withOpacity(0.08),
+      onTap: onTap,
     );
   }
 

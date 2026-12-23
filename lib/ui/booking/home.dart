@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import 'package:salonapp/constants.dart';
+import 'package:salonapp/config/app_config.dart';
+import 'package:salonapp/api/api_manager.dart';
 import 'package:salonapp/model/booking.dart';
 import 'package:salonapp/provider/booking.provider.dart';
 import 'package:salonapp/services/helper.dart';
@@ -30,6 +32,11 @@ class _BookingHomeScreenState extends State<BookingHomeScreen> {
   int _logCount = 0;
   int _pendingCount = 0;
   int _dateCount = 0;
+  Map<String, int> _availabilityCounts = {};
+  bool _isAvailabilityLoading = false;
+  bool _hasAvailabilityLoaded = false;
+  bool _hasAvailabilityError = false;
+  int _availabilityRequestId = 0;
 
   StreamSubscription<List<Booking>>? _bookingSub;
 
@@ -221,6 +228,7 @@ class _BookingHomeScreenState extends State<BookingHomeScreen> {
               // Load bookings with the pending booking's date
               setState(() => _isLogView = false);
               bookingProvider.setCurrentViewOption(booking.bookingdate);
+              _loadAvailability(DateTime.parse(booking.bookingdate));
               bookingProvider.loadBookingsWithDate(booking.bookingdate);
               // Listen for the next event and update _dateCount
               bookingProvider.bookingStream.first.then((list) {
@@ -515,6 +523,352 @@ class _BookingHomeScreenState extends State<BookingHomeScreen> {
   String _formatDate(DateTime dateTime) =>
       DateFormat('EEEE, d MMMM yyyy').format(dateTime);
 
+  List<String> _getAvailabilitySlots() {
+    final slots = <String>[];
+    var time = DateTime(2020, 1, 1, 9);
+    final end = DateTime(2020, 1, 1, 19);
+    while (time.isBefore(end)) {
+      slots.add(DateFormat('HH:mm').format(time));
+      time = time.add(const Duration(minutes: 15));
+    }
+    return slots;
+  }
+
+  Future<void> _loadAvailability(DateTime date) async {
+    final requestId = ++_availabilityRequestId;
+    final dateString = DateFormat('yyyy-MM-dd').format(date);
+    setState(() {
+      _availabilityCounts = {};
+      _isAvailabilityLoading = true;
+      _hasAvailabilityLoaded = false;
+      _hasAvailabilityError = false;
+    });
+
+    try {
+      final url =
+          '${AppConfig.api_url}/api/booking/getavailability/owner?date=$dateString';
+      final response = await apiManager.fetchFromServer(url);
+      if (response is! Map || response['slots'] is! List) {
+        throw const FormatException('Invalid availability response');
+      }
+
+      final counts = <String, int>{};
+      for (final slot in response['slots'] as List) {
+        if (slot is! Map ||
+            slot['slot_time'] == null ||
+            slot['count'] == null) {
+          continue;
+        }
+        final time = slot['slot_time'].toString();
+        final count = int.tryParse(slot['count'].toString());
+        if (time.length >= 5 && count != null) {
+          counts[time.substring(0, 5)] = count;
+        }
+      }
+
+      if (!mounted || requestId != _availabilityRequestId) return;
+      setState(() {
+        _availabilityCounts = counts;
+        _hasAvailabilityLoaded = true;
+      });
+    } catch (error) {
+      debugPrint('[BookingHomeScreen] Error loading availability: $error');
+      if (mounted && requestId == _availabilityRequestId) {
+        setState(() {
+          _hasAvailabilityError = true;
+        });
+      }
+    } finally {
+      if (mounted && requestId == _availabilityRequestId) {
+        setState(() {
+          _isAvailabilityLoading = false;
+        });
+      }
+    }
+  }
+
+  bool _isAvailabilitySlotInPast(String date, String time) {
+    final dateParts = date.split('-').map(int.parse).toList();
+    final timeParts = time.split(':').map(int.parse).toList();
+    final slotDateTime = DateTime(
+      dateParts[0],
+      dateParts[1],
+      dateParts[2],
+      timeParts[0],
+      timeParts[1],
+    );
+    return slotDateTime.isBefore(DateTime.now());
+  }
+
+  Widget _buildAvailabilityOverview(
+      String date, BookingProvider bookingProvider) {
+    final slots = _getAvailabilitySlots();
+    final availableCount = slots
+        .where((slot) =>
+            !_isAvailabilitySlotInPast(date, slot) &&
+            _availabilityCounts.containsKey(slot) &&
+            _availabilityCounts[slot] == 0)
+        .length;
+    final bookedCount = slots
+        .where((slot) =>
+            !_isAvailabilitySlotInPast(date, slot) &&
+            _availabilityCounts.containsKey(slot) &&
+            (_availabilityCounts[slot] ?? 0) > 0)
+        .length;
+    final columnCount = MediaQuery.sizeOf(context).width < 600 ? 6 : 12;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => _showDatePickerForFind(
+                    bookingProvider,
+                    initialDate: DateTime.parse(date),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Time availability',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                DateFormat('EEEE, d MMM yyyy')
+                                    .format(DateTime.parse(date)),
+                                style: TextStyle(
+                                  color: Colors.grey.shade600,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          Icons.calendar_month_outlined,
+                          color: Colors.teal.shade700,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Refresh availability',
+                onPressed: _isAvailabilityLoading
+                    ? null
+                    : () => _loadAvailability(DateTime.parse(date)),
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 16,
+            runSpacing: 8,
+            children: [
+              _availabilityLegend(Colors.teal.shade700, 'Available',
+                  _hasAvailabilityLoaded ? availableCount : null),
+              _availabilityLegend(Colors.red.shade700, 'Has bookings',
+                  _hasAvailabilityLoaded ? bookedCount : null),
+              _availabilityLegend(Colors.grey.shade600, 'Past', null),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_isAvailabilityLoading)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: CircularProgressIndicator(),
+              ),
+            )
+          else if (_hasAvailabilityError || !_hasAvailabilityLoaded)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  'Availability could not be loaded. Tap refresh to try again.',
+                  style: TextStyle(color: Colors.grey.shade700),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            )
+          else
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columnCount,
+                mainAxisSpacing: 4,
+                crossAxisSpacing: 4,
+                childAspectRatio: 3.2,
+              ),
+              itemCount: slots.length,
+              itemBuilder: (context, index) {
+                final time = slots[index];
+                final count = _availabilityCounts[time];
+                final isPast = _isAvailabilitySlotInPast(date, time);
+                final canBook = !isPast && count == 0;
+                final Color color;
+                final Color background;
+
+                if (isPast) {
+                  color = Colors.grey.shade600;
+                  background = Colors.grey.shade100;
+                } else if (count == null) {
+                  color = Colors.blueGrey.shade600;
+                  background = Colors.blueGrey.shade50;
+                } else if (count > 0) {
+                  color = Colors.red.shade700;
+                  background = Colors.red.shade50;
+                } else {
+                  color = Colors.teal.shade700;
+                  background = Colors.teal.shade50;
+                }
+
+                final slotLabel = canBook
+                    ? 'Tap to book'
+                    : isPast
+                        ? 'Past'
+                        : count == null
+                            ? 'Availability unknown'
+                            : 'Has bookings';
+                return Tooltip(
+                  message: count == null
+                      ? '$slotLabel at $time'
+                      : '$slotLabel at $time ($count bookings)',
+                  child: Material(
+                    color: background,
+                    borderRadius: BorderRadius.circular(7),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(7),
+                      onTap: canBook
+                          ? () => _startBookingFromAvailability(date, time)
+                          : null,
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned.fill(
+                            child: Container(
+                              alignment: Alignment.center,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 2, vertical: 4),
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                    color: color.withValues(alpha: 0.25)),
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                              child: Text(
+                                time,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: isPast ? color : Colors.black87,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (count != null && count > 0)
+                            Positioned(
+                              top: -4,
+                              right: -3,
+                              child: Container(
+                                constraints: const BoxConstraints(
+                                  minWidth: 18,
+                                  minHeight: 18,
+                                ),
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 3),
+                                decoration: BoxDecoration(
+                                  color: Colors.red.shade600,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color:
+                                          Colors.black.withValues(alpha: 0.2),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  count > 99 ? '99+' : '$count',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _startBookingFromAvailability(String date, String time) {
+    final bookingStart = DateTime.parse('${date}T$time:00');
+    final bookingEnd = bookingStart.add(const Duration(minutes: 15));
+    final bookingProvider =
+        Provider.of<BookingProvider>(context, listen: false);
+
+    bookingProvider.resetBooking();
+    bookingProvider.setSchedule({
+      'bookingStart': bookingStart.toIso8601String(),
+      'bookingEnd': bookingEnd.toIso8601String(),
+    });
+    bookingProvider.setEditMode(false);
+    safePush(context, const StaffPage());
+  }
+
+  Widget _availabilityLegend(Color color, String label, int? count) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          count == null ? label : '$label $count',
+          style: const TextStyle(fontSize: 11),
+        ),
+      ],
+    );
+  }
+
   bool isBookingInPast(Booking booking) {
     final date = DateTime.parse(booking.bookingdate);
     final bookingDateTime = DateTime(
@@ -591,8 +945,11 @@ class _BookingHomeScreenState extends State<BookingHomeScreen> {
     }
   }
 
-  Future<void> _showDatePickerForFind(BookingProvider bookingProvider) async {
-    DateTime selectedDate = DateTime.now();
+  Future<void> _showDatePickerForFind(
+    BookingProvider bookingProvider, {
+    DateTime? initialDate,
+  }) async {
+    DateTime selectedDate = initialDate ?? DateTime.now();
 
     await showDialog(
       context: context,
@@ -617,7 +974,7 @@ class _BookingHomeScreenState extends State<BookingHomeScreen> {
                   height: 300,
                   child: CalendarDatePicker(
                     initialDate: selectedDate,
-                    firstDate: DateTime(2020),
+                    firstDate: DateTime(1900),
                     lastDate: DateTime(2100),
                     onDateChanged: (date) {
                       selectedDate = date;
@@ -639,6 +996,7 @@ class _BookingHomeScreenState extends State<BookingHomeScreen> {
     final formattedDate = DateFormat('yyyy-MM-dd').format(date);
     setState(() => _isLogView = false);
     bookingProvider.setCurrentViewOption(formattedDate);
+    _loadAvailability(date);
 
     // Show loading indicator immediately
     if (mounted) {
@@ -671,9 +1029,11 @@ class _BookingHomeScreenState extends State<BookingHomeScreen> {
   }
 
   void _loadTodayBookings(BookingProvider bookingProvider) {
-    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final todayDate = DateTime.now();
+    final today = DateFormat('yyyy-MM-dd').format(todayDate);
     setState(() => _isLogView = false);
     bookingProvider.setCurrentViewOption(today);
+    _loadAvailability(todayDate);
     bookingProvider.loadBookingsWithDate(today);
     // Listen for the next event and update _dateCount
     bookingProvider.bookingStream.first.then((list) {
@@ -752,8 +1112,16 @@ class _BookingHomeScreenState extends State<BookingHomeScreen> {
                           final currentOption =
                               bookingProvider.currentViewOption;
                           if (currentOption != null) {
-                            bookingProvider
-                                .loadBookingsWithOption(currentOption);
+                            if (RegExp(r'^\d{4}-\d{2}-\d{2}$')
+                                .hasMatch(currentOption)) {
+                              bookingProvider
+                                  .loadBookingsWithDate(currentOption);
+                            } else {
+                              bookingProvider
+                                  .loadBookingsWithOption(currentOption);
+                            }
+                          } else {
+                            bookingProvider.manualRefresh();
                           }
                         },
                         icon: const Icon(Icons.refresh),
@@ -774,13 +1142,29 @@ class _BookingHomeScreenState extends State<BookingHomeScreen> {
             }
 
             final bookings = snapshot.data ?? [];
+            final currentOption = bookingProvider.currentViewOption;
+            final isDateView = currentOption != null &&
+                RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(currentOption);
             if (bookings.isEmpty) {
-              final bookingProvider =
-                  Provider.of<BookingProvider>(context, listen: false);
-              final currentOption = bookingProvider.currentViewOption;
               final emptyMessage = currentOption == 'pending'
                   ? 'No pending booking'
                   : 'No bookings available.';
+              if (isDateView) {
+                return Container(
+                  color: Colors.grey[50],
+                  child: ListView(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    children: [
+                      _buildAvailabilityOverview(
+                          currentOption, bookingProvider),
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Center(child: Text(emptyMessage)),
+                      ),
+                    ],
+                  ),
+                );
+              }
               return Center(child: Text(emptyMessage));
             }
 
@@ -800,6 +1184,11 @@ class _BookingHomeScreenState extends State<BookingHomeScreen> {
             final dates = grouped.keys.toList()..sort((a, b) => a.compareTo(b));
 
             final List<Widget> items = [];
+            if (isDateView) {
+              items.add(
+                _buildAvailabilityOverview(currentOption, bookingProvider),
+              );
+            }
             for (final d in dates) {
               items.add(_buildDateHeader(d, _primaryColor));
               for (final b in grouped[d]!) {
